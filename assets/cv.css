@@ -307,3 +307,130 @@
   .sidebar-products{grid-area:1/1/2/-1;width:100%;height:44px;}
   .sidebar-contact{grid-row:2;justify-self:center;}
 }
+
+/* CV v0.21: quiet individual tile shimmer and portrait speech bubble. */
+.background-tiles span {
+  background:rgba(0,0,0,.06);
+  animation:none;
+}
+.background-tiles span::after {
+  inset:1px;
+  background:#b7b7b7;
+  box-shadow:none;
+  opacity:0;
+  animation:cv-tile-shimmer var(--tile-duration,12s) ease-in-out var(--tile-delay,0s) infinite;
+  animation-play-state:paused;
+}
+.background-tiles.tiles-active span::after {animation-play-state:running;}
+@keyframes cv-tile-shimmer {
+  0%,100%{opacity:0;}
+  50%{opacity:var(--tile-peak,.075);}
+}
+.intro .portrait.original {pointer-events:none;}
+.intro .portrait-hotspot {
+  position:absolute;
+  z-index:2;
+  bottom:-18px;
+  left:var(--cv-portrait-left,3%);
+  height:74%;
+  aspect-ratio:689/587;
+  width:auto;
+  margin:0;
+  padding:0;
+  background:transparent;
+  border:0;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  /* Track the visible portrait, not the transparent corners of the PNG. */
+  clip-path:polygon(45% 0%,57% 0%,67% 9%,73% 20%,76% 47%,73% 61%,68% 72%,68% 79%,81% 90%,98% 100%,0% 100%,18% 90%,30% 79%,34% 72%,30% 61%,26% 47%,27% 25%,31% 13%,38% 5%);
+}
+.intro .portrait-hotspot:focus-visible {background:rgba(215,215,215,.035);}
+.intro .greeting-bubble {
+  position:absolute;
+  z-index:3;
+  top:clamp(14px,2.8vh,28px);
+  left:var(--cv-bubble-left,18px);
+  width:var(--cv-bubble-width,calc(100% - 36px));
+  max-width:440px;
+  margin:0;
+  padding:clamp(14px,1.55vw,22px) clamp(16px,1.8vw,24px);
+  border:0;
+  border-radius:16px;
+  background:#232323;
+  color:#d3d3d3;
+  font-family:Gilroy,sans-serif;
+  font-weight:300;
+  font-size:clamp(15px,1.22vw,19px);
+  line-height:1.4;
+  box-sizing:border-box;
+  box-shadow:0 5px 20px rgba(0,0,0,.16);
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(5px);
+  transition:opacity .22s ease,transform .28s cubic-bezier(.2,.7,.25,1),visibility 0s .28s;
+  pointer-events:none;
+}
+.intro .greeting-bubble::after {
+  content:"";
+  position:absolute;
+  bottom:-6px;
+  left:var(--cv-bubble-tail,50%);
+  width:16px;
+  height:16px;
+  transform:translateX(-50%) rotate(45deg);
+  border-radius:2px;
+  background:inherit;
+}
+.intro.greeting-open .greeting-bubble {
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0);
+  transition:opacity .22s ease,transform .28s cubic-bezier(.2,.7,.25,1),visibility 0s;
+}
+.intro.products-open>.portrait-hotspot {display:none;}
+@media(max-width:1000px){
+  .intro .portrait-hotspot {bottom:0;height:76%;}
+}
+@media(max-width:540px){
+  .intro .portrait-hotspot {height:72%;}
+  .intro .greeting-bubble {top:12px;padding:12px 15px;font-size:16px;line-height:1.32;border-radius:14px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .intro:not(.products-open) .background-tiles {display:grid;}
+  .background-tiles span::after {animation:none!important;opacity:.035!important;}
+  .intro .greeting-bubble {transition:none;transform:none;}
+}
+
+/* CV v0.22: no bright selection outlines; keep the bubble half a tile from the lower-right grid edge. */
+button:focus-visible,a:focus-visible,
+.case-media:focus-visible,.product-start:focus-visible {
+  outline:none;
+  box-shadow:none;
+}
+.period-trigger,.sidebar-item,.portrait-hotspot,.case-media,
+.period-trigger img,.sidebar-item img,.portrait.original {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-user-drag:none;
+  -webkit-tap-highlight-color:transparent;
+}
+/* Keep a quiet keyboard cue, without a colored outline around any object. */
+.period-trigger:focus-visible .year {color:#d0d0d0;}
+.sidebar-item:focus-visible {color:#d0d0d0;}
+.sidebar-contact:focus-visible img {filter:brightness(1.2);}
+.product-start:focus-visible {text-decoration:underline;}
+.case-media:focus-visible {filter:brightness(1.08);}
+.intro .portrait-hotspot:focus-visible {background:transparent;}
+.intro .greeting-bubble {
+  top:auto;
+  left:auto;
+  right:var(--cv-bubble-right,18px);
+  bottom:var(--cv-bubble-bottom,18px);
+}
+.intro .greeting-bubble::after {
+  left:0;
+  bottom:auto;
+  top:50%;
+  transform:translate(-50%,-50%) rotate(45deg);
+}

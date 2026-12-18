@@ -1,4 +1,4 @@
-# FlanPact CV — GitHub Pages v0.20
+# FlanPact CV — GitHub Pages v0.23
 
 Готовая статическая версия сайта. Node.js, npm и отдельная сборка не требуются.
 
