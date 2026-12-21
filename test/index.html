@@ -26,6 +26,15 @@ body{background:var(--bg)}.shell{background:transparent;border:0;border-radius:0
 /* Responsive modal preview; leave the explorer visible around it. */
 .reader{inset:0;margin:auto;width:min(calc(100vw - 64px),1600px);height:min(calc(100dvh - 64px),1050px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border:1px solid #303030;border-radius:12px;box-shadow:0 20px 70px #0009}.reader::backdrop{background:#080808a6;backdrop-filter:blur(3px)}@media(max-width:600px){.reader{width:calc(100vw - 24px);height:calc(100dvh - 24px);border-radius:10px}}
 .reader-close{font-size:23px;font-weight:400;line-height:1;width:36px;flex:none;padding:0}
+
+[hidden]{display:none!important}
+.test-gate{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--bg)}
+.test-gate-card{width:min(100%,320px);display:flex;flex-direction:column;gap:14px}
+.test-gate-title{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:0 0 6px}
+.test-gate-input{width:100%;height:48px;border:1px solid #2c2c2c;border-radius:8px;background:#111;color:var(--ink);padding:0 14px;font-size:16px}
+.test-gate-button{height:44px;border:0;border-radius:8px;background:#303030;color:var(--ink);font-weight:500}
+.test-gate-button:hover{background:#414141}.test-gate-button:disabled{opacity:.6}
+.test-gate-message{min-height:19px;color:#e58a8a;font-size:13px;margin:0}
 </style><!-- Third-party libraries: Marked (MIT), SheetJS CE 0.20.3 (Apache-2.0), Mammoth.js 1.13.1 (BSD-2-Clause). SheetJS license: https://sheetjs.com/license/
 # License information
 
@@ -95,7 +104,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  -->
-</head><body><main><div class="shell"><div class="rail" id="rail" aria-label="Проводник папки test"></div></div><div class="screenreader" id="status" role="status" aria-live="polite"></div></main><script>
+</head><body><section class="test-gate" id="test-gate" aria-label="Вход в TEST"><form class="test-gate-card" id="test-gate-form"><h1 class="test-gate-title">FlanPact · TEST</h1><input class="test-gate-input" id="test-gate-input" type="password" aria-label="Код доступа" placeholder="Код доступа" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="test-gate-button" type="submit">Войти</button><p class="test-gate-message" id="test-gate-message" role="status" aria-live="polite"></p></form></section><main id="test-explorer" hidden inert><div class="shell"><div class="rail" id="rail" aria-label="Проводник папки test"></div></div><div class="screenreader" id="status" role="status" aria-live="polite"></div></main><script>
 /**
  * marked v17.0.5 - a markdown parser
  * Copyright (c) 2018-2026, MarkedJS. (MIT License)
@@ -267,5 +276,14 @@ else if(ext==='txt'){showPlain(typedDecode(data))}
 else if(ext==='docx'){const result=await mammoth.convertToHtml({arrayBuffer:data},{includeEmbeddedStyleMap:false,externalFileAccess:false});if(token===readerToken)showProse(result.value,url)}
 else{const wb=ext==='csv'?XLSX.read(typedDecode(data),{type:'string',raw:true,cellFormula:false}):XLSX.read(data,{type:'array',cellFormula:true,cellText:true,cellHTML:false});if(token===readerToken)showWorkbook(wb)}readerBody.scrollTop=0;}catch(e){if(token!==readerToken)return;readerBody.replaceChildren(el('p','reader-message error','Не удалось открыть: '+(e.message||'ошибка чтения')+'. Оригинал можно скачать кнопкой сверху.'))}finally{clearTimeout(timeout)}}
 
-refresh();
+
+/* Client-side convenience gate only; public files and repository remain accessible. */
+const gate=document.getElementById('test-gate'),gateForm=document.getElementById('test-gate-form'),gateInput=document.getElementById('test-gate-input'),gateMessage=document.getElementById('test-gate-message'),explorer=document.getElementById('test-explorer');
+const gateSalt="474604cb693b649b5f6a7bfa64b64816",gateDigest="82edc8314c01a67bf9760b7cfe23b33f5d726f072e588e16c888b7ff3fa6fb0c",gateStorage='flanpact-test-gate-v1';
+let gateOpened=false;
+function gateUnlock(){if(gateOpened)return;gateOpened=true;gateInput.value='';gate.hidden=true;explorer.hidden=false;explorer.inert=false;refresh()}
+async function gateCheck(value){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(gateSalt+':'+value));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')===gateDigest}
+gateForm.addEventListener('submit',async e=>{e.preventDefault();const button=gateForm.querySelector('button');if(button.disabled)return;button.disabled=true;gateMessage.textContent='';try{if(await gateCheck(gateInput.value)){try{sessionStorage.setItem(gateStorage,gateDigest)}catch{}gateUnlock()}else{gateMessage.textContent='Неверный код доступа';gateInput.select();gateInput.focus()}}catch{gateMessage.textContent='Откройте страницу по HTTPS и попробуйте снова'}finally{button.disabled=false}});
+let gateSession=false;try{gateSession=sessionStorage.getItem(gateStorage)===gateDigest}catch{}if(gateSession)gateUnlock();else gateInput.focus();
+
 </script></body></html>
