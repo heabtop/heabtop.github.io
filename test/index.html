@@ -64,6 +64,14 @@ body{background:var(--bg)}.shell{background:transparent;border:0;border-radius:0
 .html-preview-share{position:absolute;top:max(12px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 50px);height:42px;padding:0 14px;border:1px solid #fff4;border-radius:21px;background:#080808;color:#fff;box-shadow:0 2px 12px #0005;font-size:14px;z-index:10}
 .html-preview-share.on-dark{background:#fff;color:#080808;border-color:#0004}
 .html-preview .share-toast{top:calc(max(12px,env(safe-area-inset-top)) + 52px);right:max(12px,env(safe-area-inset-right))}
+
+.html-preview-controls{position:absolute;top:0;right:0;z-index:10;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 12px 12px}
+.html-preview-controls .html-preview-share,.html-preview-controls .html-preview-close{position:static;flex-shrink:0}
+@media (hover:hover) and (pointer:fine){
+ .html-preview-controls .html-preview-share,.html-preview-controls .html-preview-close{opacity:0;pointer-events:none;transition:opacity .15s ease}
+ .html-preview-controls:hover .html-preview-share,.html-preview-controls:hover .html-preview-close,.html-preview-controls:focus-within .html-preview-share,.html-preview-controls:focus-within .html-preview-close{opacity:1;pointer-events:auto}
+}
+@media(prefers-reduced-motion:reduce){.html-preview-controls button{transition:none!important}}
 </style><!-- Third-party libraries: Marked (MIT), SheetJS CE 0.20.3 (Apache-2.0), Mammoth.js 1.13.1 (BSD-2-Clause). SheetJS license: https://sheetjs.com/license/
 # License information
 
@@ -296,7 +304,7 @@ async function copyPublicLink(url,dialog){
 function makeShareToast(){const toast=el('div','share-toast');toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.hidden=true;return toast}
 function bindShare(button,toast,url,dialog){clearTimeout(toast.hideTimer);toast.hidden=true;button.onclick=async()=>{const ok=await copyPublicLink(url,dialog);if(!dialog.open)return;toast.textContent=ok?'Ссылка скопирована':'Не удалось скопировать ссылку';toast.hidden=false;clearTimeout(toast.hideTimer);toast.hideTimer=setTimeout(()=>{toast.hidden=true},2200)}}
 
-const htmlPreview=el('dialog','html-preview'),htmlClose=el('button','html-preview-close','×'),htmlShare=el('button','html-preview-share','Поделиться'),htmlToast=makeShareToast(),htmlFrame=el('iframe','html-preview-frame');htmlShare.type='button';htmlClose.type='button';htmlClose.title='Закрыть';htmlClose.setAttribute('aria-label','Закрыть HTML');htmlFrame.title='HTML-прототип';htmlFrame.setAttribute('allowfullscreen','');htmlPreview.append(htmlFrame,htmlShare,htmlClose,htmlToast);document.body.append(htmlPreview);
+const htmlPreview=el('dialog','html-preview'),htmlClose=el('button','html-preview-close','×'),htmlShare=el('button','html-preview-share','Поделиться'),htmlToast=makeShareToast(),htmlFrame=el('iframe','html-preview-frame');htmlShare.type='button';htmlClose.type='button';htmlClose.title='Закрыть';htmlClose.setAttribute('aria-label','Закрыть HTML');htmlFrame.title='HTML-прототип';htmlFrame.setAttribute('allowfullscreen','');const htmlControls=el('div','html-preview-controls');htmlControls.append(htmlShare,htmlClose);htmlPreview.append(htmlFrame,htmlControls,htmlToast);document.body.append(htmlPreview);
 let htmlReturnFocus=null,htmlThemeTimer=null;
 function setHtmlContrast(dark){htmlClose.classList.toggle('on-dark',dark);htmlShare.classList.toggle('on-dark',dark)}
 function previewContrast(){try{const d=htmlFrame.contentDocument,w=htmlFrame.contentWindow;if(!d?.body||!w)return;const x=Math.max(0,htmlFrame.clientWidth-34),y=34;let n=d.elementFromPoint(x,y)||d.body;while(n){const style=w.getComputedStyle(n),color=style.backgroundColor||'',m=color.match(/rgba?\(([^)]+)\)/i);if(m){const v=m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);if(v.length>=3&&(v[3]===undefined||v[3]>=.5)){const lum=.2126*v[0]+.7152*v[1]+.0722*v[2];setHtmlContrast(lum<140);return}}n=n.parentElement}const body=w.getComputedStyle(d.body);setHtmlContrast(body.colorScheme==='dark'||w.matchMedia('(prefers-color-scheme: dark)').matches)}catch{setHtmlContrast(false)}}
