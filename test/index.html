@@ -25,7 +25,7 @@ body{background:var(--bg)}.shell{background:transparent;border:0;border-radius:0
 
 /* Responsive modal preview; leave the explorer visible around it. */
 .reader{inset:0;margin:auto;width:min(calc(100vw - 64px),1600px);height:min(calc(100dvh - 64px),1050px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border:1px solid #303030;border-radius:12px;box-shadow:0 20px 70px #0009}.reader::backdrop{background:#080808a6;backdrop-filter:blur(3px)}@media(max-width:600px){.reader{width:calc(100vw - 24px);height:calc(100dvh - 24px);border-radius:10px}}
-.reader-bar{position:relative;padding-right:58px}.reader-close{position:absolute;top:10px;right:10px;font-size:23px;font-weight:400;line-height:1;width:36px;height:36px;flex:none;padding:0;z-index:3}
+.reader-bar{position:relative;padding-right:10px;align-items:center}.reader-bar .reader-button{height:36px;flex-shrink:0}.reader-close{position:static;font-size:23px;font-weight:400;line-height:1;width:36px;height:36px;flex:none;padding:0}
 
 [hidden]{display:none!important}
 .test-gate{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--bg)}
