@@ -58,6 +58,12 @@ body{background:var(--bg)}.shell{background:transparent;border:0;border-radius:0
 .html-preview-frame{display:block;width:100%;height:100%;border:0}
 .html-preview-close{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:42px;height:42px;border-radius:50%;border:1px solid #fff4;background:#080808;color:#fff;box-shadow:0 2px 12px #0005;font-size:28px;line-height:1;display:grid;place-items:center;z-index:10}
 .html-preview-close.on-dark{background:#fff;color:#080808;border-color:#0004}
+
+.share-toast{position:absolute;top:58px;right:10px;z-index:20;padding:9px 13px;background:#282828;color:#eee;border:1px solid #404040;border-radius:8px;font-size:13px;box-shadow:0 6px 20px #0006;white-space:nowrap;pointer-events:none}
+.share-copy-proxy{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0}
+.html-preview-share{position:absolute;top:max(12px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 50px);height:42px;padding:0 14px;border:1px solid #fff4;border-radius:21px;background:#080808;color:#fff;box-shadow:0 2px 12px #0005;font-size:14px;z-index:10}
+.html-preview-share.on-dark{background:#fff;color:#080808;border-color:#0004}
+.html-preview .share-toast{top:calc(max(12px,env(safe-area-inset-top)) + 52px);right:max(12px,env(safe-area-inset-right))}
 </style><!-- Third-party libraries: Marked (MIT), SheetJS CE 0.20.3 (Apache-2.0), Mammoth.js 1.13.1 (BSD-2-Clause). SheetJS license: https://sheetjs.com/license/
 # License information
 
@@ -271,18 +277,28 @@ async function openFolder(path,title,index,force=false){const token=generation,c
 function refresh(){generation++;cache.clear();rail.replaceChildren();openFolder(ROOT,'Мои папки',0,true)}/* File previews are rendered locally in the browser. No external conversion service. */
 
 /* HTML prototypes use a separate edge-to-edge dialog; original URL stays available via the link. */
-const htmlPreview=el('dialog','html-preview'),htmlClose=el('button','html-preview-close','×'),htmlFrame=el('iframe','html-preview-frame');htmlClose.type='button';htmlClose.title='Закрыть';htmlClose.setAttribute('aria-label','Закрыть HTML');htmlFrame.title='HTML-прототип';htmlFrame.setAttribute('allowfullscreen','');htmlPreview.append(htmlFrame,htmlClose);document.body.append(htmlPreview);
+
+/* Copy the original public URL, not the catalogue address. */
+async function copyPublicLink(url,dialog){
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);return true}}catch{}
+ const input=el('textarea','share-copy-proxy');input.value=url;input.readOnly=true;dialog.append(input);input.focus();input.select();let ok=false;try{ok=document.execCommand('copy')}catch{}input.remove();return ok;
+}
+function makeShareToast(){const toast=el('div','share-toast');toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.hidden=true;return toast}
+function bindShare(button,toast,url,dialog){clearTimeout(toast.hideTimer);toast.hidden=true;button.onclick=async()=>{const ok=await copyPublicLink(url,dialog);if(!dialog.open)return;toast.textContent=ok?'Ссылка скопирована':'Не удалось скопировать ссылку';toast.hidden=false;clearTimeout(toast.hideTimer);toast.hideTimer=setTimeout(()=>{toast.hidden=true},2200)}}
+
+const htmlPreview=el('dialog','html-preview'),htmlClose=el('button','html-preview-close','×'),htmlShare=el('button','html-preview-share','Поделиться'),htmlToast=makeShareToast(),htmlFrame=el('iframe','html-preview-frame');htmlShare.type='button';htmlClose.type='button';htmlClose.title='Закрыть';htmlClose.setAttribute('aria-label','Закрыть HTML');htmlFrame.title='HTML-прототип';htmlFrame.setAttribute('allowfullscreen','');htmlPreview.append(htmlFrame,htmlShare,htmlClose,htmlToast);document.body.append(htmlPreview);
 let htmlReturnFocus=null,htmlThemeTimer=null;
-function previewContrast(){try{const d=htmlFrame.contentDocument,w=htmlFrame.contentWindow;if(!d?.body||!w)return;const x=Math.max(0,htmlFrame.clientWidth-34),y=34;let n=d.elementFromPoint(x,y)||d.body;while(n){const style=w.getComputedStyle(n),color=style.backgroundColor||'',m=color.match(/rgba?\(([^)]+)\)/i);if(m){const v=m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);if(v.length>=3&&(v[3]===undefined||v[3]>=.5)){const lum=.2126*v[0]+.7152*v[1]+.0722*v[2];htmlClose.classList.toggle('on-dark',lum<140);return}}n=n.parentElement}const body=w.getComputedStyle(d.body);htmlClose.classList.toggle('on-dark',body.colorScheme==='dark'||w.matchMedia('(prefers-color-scheme: dark)').matches)}catch{htmlClose.classList.remove('on-dark')}}
-function openHtmlPreview(entry,row){htmlReturnFocus=row;htmlFrame.title=entry.name;htmlFrame.src=pathUrl(entry.path);htmlClose.classList.remove('on-dark');if(!htmlPreview.open)htmlPreview.showModal();clearInterval(htmlThemeTimer);htmlThemeTimer=setInterval(previewContrast,500)}
+function setHtmlContrast(dark){htmlClose.classList.toggle('on-dark',dark);htmlShare.classList.toggle('on-dark',dark)}
+function previewContrast(){try{const d=htmlFrame.contentDocument,w=htmlFrame.contentWindow;if(!d?.body||!w)return;const x=Math.max(0,htmlFrame.clientWidth-34),y=34;let n=d.elementFromPoint(x,y)||d.body;while(n){const style=w.getComputedStyle(n),color=style.backgroundColor||'',m=color.match(/rgba?\(([^)]+)\)/i);if(m){const v=m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);if(v.length>=3&&(v[3]===undefined||v[3]>=.5)){const lum=.2126*v[0]+.7152*v[1]+.0722*v[2];setHtmlContrast(lum<140);return}}n=n.parentElement}const body=w.getComputedStyle(d.body);setHtmlContrast(body.colorScheme==='dark'||w.matchMedia('(prefers-color-scheme: dark)').matches)}catch{setHtmlContrast(false)}}
+function openHtmlPreview(entry,row){htmlReturnFocus=row;htmlFrame.title=entry.name;const url=pathUrl(entry.path);htmlFrame.src=url;setHtmlContrast(false);bindShare(htmlShare,htmlToast,url,htmlPreview);if(!htmlPreview.open)htmlPreview.showModal();clearInterval(htmlThemeTimer);htmlThemeTimer=setInterval(previewContrast,500)}
 htmlFrame.addEventListener('load',previewContrast);htmlClose.onclick=()=>htmlPreview.close();
 htmlPreview.addEventListener('close',()=>{clearInterval(htmlThemeTimer);htmlThemeTimer=null;htmlFrame.removeAttribute('src');if(htmlReturnFocus?.isConnected)htmlReturnFocus.focus();htmlReturnFocus=null});
 
 const READER_EXT=new Set(['md','markdown','xlsx','xls','csv','docx','pdf','txt','epub','fb2','json','jpg','jpeg','png']);
 function extOf(name){return name.toLowerCase().split('.').pop()}
 const reader=document.createElement('dialog');reader.className='reader';reader.setAttribute('aria-label','Просмотр документа');
-const readerBar=el('div','reader-bar'),readerClose=el('button','reader-button reader-close','×'),readerName=el('h2','reader-name'),readerDownload=el('a','reader-button','Скачать ↓'),readerBody=el('div','reader-body');
-readerClose.type='button';readerClose.setAttribute('aria-label','Закрыть документ');readerClose.title='Закрыть';readerBar.append(readerName,readerDownload,readerClose);reader.append(readerBar,readerBody);document.body.append(reader);
+const readerBar=el('div','reader-bar'),readerClose=el('button','reader-button reader-close','×'),readerName=el('h2','reader-name'),readerShare=el('button','reader-button','Поделиться'),readerToast=makeShareToast(),readerBody=el('div','reader-body');
+readerClose.type='button';readerClose.setAttribute('aria-label','Закрыть документ');readerClose.title='Закрыть';readerShare.type='button';readerBar.append(readerName,readerShare,readerClose);reader.append(readerBar,readerBody,readerToast);document.body.append(reader);
 let readerToken=0,pdfObjectUrl=null,readerAbort=null,readerReturnFocus=null;
 function cleanupReader(){clearBookUrls();readerToken++;readerAbort?.abort();readerAbort=null;if(pdfObjectUrl){URL.revokeObjectURL(pdfObjectUrl);pdfObjectUrl=null}readerBody.replaceChildren();if(readerReturnFocus?.isConnected)readerReturnFocus.focus();readerReturnFocus=null}
 readerClose.onclick=()=>reader.close();reader.addEventListener('close',cleanupReader);reader.addEventListener('cancel',()=>{});
@@ -346,8 +362,8 @@ function showImage(data,ext){const bytes=new Uint8Array(data);const png=ext==='p
 
 function prettyJson(text){JSON.parse(text.replace(/^\uFEFF/,''));let out='',depth=0,quoted=false,escaped=false;const s=text.replace(/^\uFEFF/,'');for(let i=0;i<s.length;i++){const c=s[i];if(quoted){out+=c;if(escaped)escaped=false;else if(c==='\\')escaped=true;else if(c==='"')quoted=false;continue}if(c==='"'){quoted=true;out+=c;continue}if(/\s/.test(c))continue;if(c==='{'||c==='['){out+=c;depth++;if(s.slice(i+1).trimStart()[0]!== (c==='{'?'}':']'))out+='\n'+'  '.repeat(depth)}else if(c==='}'||c===']'){depth--;if(!/[{\[]$/.test(out))out+='\n'+'  '.repeat(depth);out+=c}else if(c===','){out+=',\n'+'  '.repeat(depth)}else if(c===':'){out+=': '}else out+=c}return out}
 
-async function openReader(entry,row){const ext=extOf(entry.name),url=pathUrl(entry.path);if(demo)return;clearBookUrls();readerAbort?.abort();if(pdfObjectUrl){URL.revokeObjectURL(pdfObjectUrl);pdfObjectUrl=null}const token=++readerToken;readerAbort=new AbortController();const timeout=setTimeout(()=>readerAbort?.abort(),30000);readerReturnFocus=row;readerName.textContent=entry.name;readerDownload.href=url;readerDownload.download=entry.name;readerBody.replaceChildren(el('p','reader-message','Открываю документ…'));if(!reader.open)reader.showModal();try{const response=await fetch(url,{credentials:'omit',signal:readerAbort.signal});if(!response.ok)throw Error('Файл недоступен: HTTP '+response.status);const data=await response.arrayBuffer();if(token!==readerToken)return;
-if(ext==='pdf'){let magic=new TextDecoder().decode(data.slice(0,8));if(!magic.includes('%PDF-'))throw Error('Файл не является PDF.');pdfObjectUrl=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));const w=el('div','reader-pdf-wrap'),frame=el('iframe','reader-pdf');frame.src=pdfObjectUrl;frame.title=entry.name;const fallback=el('p','reader-fallback','Если PDF не отображается, '),a=el('a','','открой оригинал в новой вкладке');a.href=url;a.target='_blank';a.rel='noopener noreferrer';fallback.append(a);w.append(frame,fallback);readerBody.replaceChildren(w)}
+async function openReader(entry,row){const ext=extOf(entry.name),url=pathUrl(entry.path);if(demo)return;clearBookUrls();readerAbort?.abort();if(pdfObjectUrl){URL.revokeObjectURL(pdfObjectUrl);pdfObjectUrl=null}const token=++readerToken;readerAbort=new AbortController();const timeout=setTimeout(()=>readerAbort?.abort(),30000);readerReturnFocus=row;readerName.textContent=entry.name;bindShare(readerShare,readerToast,url,reader);readerBody.replaceChildren(el('p','reader-message','Открываю документ…'));if(!reader.open)reader.showModal();try{const response=await fetch(url,{credentials:'omit',signal:readerAbort.signal});if(!response.ok)throw Error('Файл недоступен: HTTP '+response.status);const data=await response.arrayBuffer();if(token!==readerToken)return;
+if(ext==='pdf'){let magic=new TextDecoder().decode(data.slice(0,8));if(!magic.includes('%PDF-'))throw Error('Файл не является PDF.');pdfObjectUrl=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));const w=el('div','reader-pdf-wrap'),frame=el('iframe','reader-pdf');frame.src=pdfObjectUrl+'#toolbar=0';frame.title=entry.name;const fallback=el('p','reader-fallback','Если PDF не отображается, скопируй ссылку через «Поделиться» и открой в новой вкладке.');w.append(frame,fallback);readerBody.replaceChildren(w)}
 else if(ext==='md'||ext==='markdown'){const text=typedDecode(data);showProse(marked.parse(text,{gfm:true,breaks:false}),url)}
 else if(ext==='txt'){showPlain(typedDecode(data))}
 else if(ext==='json'){showPlain(prettyJson(typedDecode(data)))}
@@ -355,7 +371,7 @@ else if(ext==='epub'){showEpub(data)}
 else if(ext==='fb2'){showFb2(data)}
 else if(['jpg','jpeg','png'].includes(ext)){showImage(data,ext)}
 else if(ext==='docx'){const result=await mammoth.convertToHtml({arrayBuffer:data},{includeEmbeddedStyleMap:false,externalFileAccess:false});if(token===readerToken)showProse(result.value,url)}
-else{const wb=ext==='csv'?XLSX.read(typedDecode(data),{type:'string',raw:true,cellFormula:false}):XLSX.read(data,{type:'array',cellFormula:true,cellText:true,cellHTML:false});if(token===readerToken)showWorkbook(wb)}readerBody.scrollTop=0;}catch(e){if(token!==readerToken)return;readerBody.replaceChildren(el('p','reader-message error','Не удалось открыть: '+(e.message||'ошибка чтения')+'. Оригинал можно скачать кнопкой сверху.'))}finally{clearTimeout(timeout)}}
+else{const wb=ext==='csv'?XLSX.read(typedDecode(data),{type:'string',raw:true,cellFormula:false}):XLSX.read(data,{type:'array',cellFormula:true,cellText:true,cellHTML:false});if(token===readerToken)showWorkbook(wb)}readerBody.scrollTop=0;}catch(e){if(token!==readerToken)return;readerBody.replaceChildren(el('p','reader-message error','Не удалось открыть: '+(e.message||'ошибка чтения')+'. Ссылку на оригинал можно скопировать кнопкой «Поделиться».'))}finally{clearTimeout(timeout)}}
 
 
 /* Client-side convenience gate only; public files and repository remain accessible. */
